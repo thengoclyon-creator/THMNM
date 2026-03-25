@@ -7,16 +7,13 @@ class CategoryModel {
         $this->conn = $db;
     }
 
-    // Lấy danh sách tất cả danh mục
     public function getCategories() {
         $query = "SELECT id, name, description FROM " . $this->table_name;
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
-        $result = $stmt->fetchAll(PDO::FETCH_OBJ);
-        return $result;
+        return $stmt->fetchAll(PDO::FETCH_OBJ);
     }
 
-    // Lấy chi tiết một danh mục theo ID
     public function getCategoryById($id) {
         $query = "SELECT id, name, description FROM " . $this->table_name . " WHERE id = :id";
         $stmt = $this->conn->prepare($query);
@@ -25,7 +22,6 @@ class CategoryModel {
         return $stmt->fetch(PDO::FETCH_OBJ);
     }
 
-    // Thêm danh mục mới
     public function addCategory($name, $description) {
         $query = "INSERT INTO " . $this->table_name . " (name, description) VALUES (:name, :description)";
         $stmt = $this->conn->prepare($query);
@@ -33,13 +29,9 @@ class CategoryModel {
         $description = htmlspecialchars(strip_tags($description));
         $stmt->bindParam(':name', $name);
         $stmt->bindParam(':description', $description);
-        if ($stmt->execute()) {
-            return true;
-        }
-        return false;
+        return $stmt->execute();
     }
 
-    // Cập nhật danh mục
     public function updateCategory($id, $name, $description) {
         $query = "UPDATE " . $this->table_name . " SET name = :name, description = :description WHERE id = :id";
         $stmt = $this->conn->prepare($query);
@@ -49,12 +41,20 @@ class CategoryModel {
         return $stmt->execute();
     }
 
-    // Xóa danh mục
     public function deleteCategory($id) {
+        // Kiểm tra xem có sản phẩm nào thuộc danh mục này không trước khi xóa
+        $checkQuery = "SELECT COUNT(*) FROM product WHERE category_id = :id";
+        $checkStmt = $this->conn->prepare($checkQuery);
+        $checkStmt->bindParam(':id', $id);
+        $checkStmt->execute();
+        
+        if ($checkStmt->fetchColumn() > 0) {
+            return false; // Không cho xóa vì có ràng buộc dữ liệu
+        }
+
         $query = "DELETE FROM " . $this->table_name . " WHERE id = :id";
         $stmt = $this->conn->prepare($query);
         $stmt->bindParam(':id', $id);
         return $stmt->execute();
     }
 }
-?>

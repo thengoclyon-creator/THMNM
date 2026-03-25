@@ -1,34 +1,59 @@
 <?php
-// Nhúng các file cấu hình và Controller cần thiết
-require_once 'app/config/database.php';
-require_once 'app/controllers/ProductController.php';
+/**
+ * NGỌC SìTo - Entry Point (Router)
+ */
+
+// 1. Khởi tạo Session
+require_once 'app/helpers/SessionHelper.php';
+SessionHelper::init();
+
+// 2. Thiết lập cấu hình và KHỞI TẠO BIẾN $db
+require_once 'app/config/database.php'; 
+// Lưu ý: Đảm bảo trong file app/config/database.php bạn đã có dòng: $db = new PDO(...) 
+// hoặc kết nối tương đương.
+
+if(!defined('URLROOT')) {
+    define('URLROOT', '/NguyenTheNgoc');
+}
+
+// 3. Nạp các Model
 require_once 'app/models/ProductModel.php';
 require_once 'app/models/CategoryModel.php';
+require_once 'app/models/UserModel.php';
 
-// Lấy tham số url từ file .htaccess (Ví dụ: Product/show/5)
+// 4. Nạp các Controller
+require_once 'app/controllers/ProductController.php';
+require_once 'app/controllers/AccountController.php';
+require_once 'app/controllers/CartController.php'; 
+
+// 5. Xử lý URL
 $url = isset($_GET['url']) ? $_GET['url'] : 'Product/index';
 $url = rtrim($url, '/');
+$url = filter_var($url, FILTER_SANITIZE_URL); 
 $url = explode('/', $url);
 
-// Xác định tên Controller (Mặc định là ProductController)
-$controllerName = (isset($url[0]) && $url[0] != '') ? ucfirst($url[0]) . 'Controller' : 'ProductController';
+// 6. Xác định tên Controller
+$controllerName = (!empty($url[0])) ? ucfirst($url[0]) . 'Controller' : 'ProductController';
 
-// Xác định phương thức (Action) và ID (nếu có)
-$action = isset($url[1]) ? $url[1] : 'index';
-$id = isset($url[2]) ? $url[2] : null;
+// 7. Xác định tên Action
+$action = (isset($url[1]) && !empty($url[1])) ? $url[1] : 'index';
 
-// Kiểm tra sự tồn tại của Class và Method để thực thi
+// 8. Lấy Params
+unset($url[0], $url[1]);
+$params = $url ? array_values($url) : [];
+
+// 9. Thực thi với việc truyền $db trực tiếp (Cách an toàn nhất)
 if (class_exists($controllerName)) {
-    $controller = new $controllerName();
-    
+    // Truyền biến $db vào thẳng Constructor để tránh dùng 'global' bị lỗi null
+    $controller = new $controllerName($db); 
+
     if (method_exists($controller, $action)) {
-        // Thực thi action và truyền ID vào (áp dụng cho show, edit, delete)
-        $controller->$action($id);
+        call_user_func_array([$controller, $action], $params);
     } else {
         header("HTTP/1.0 404 Not Found");
-        echo "Chức năng (Action) <strong>$action</strong> không tồn tại!";
+        echo "<h1>Lỗi 404 - Không tìm thấy chức năng $action</h1>";
     }
 } else {
     header("HTTP/1.0 404 Not Found");
-    echo "Trang (Controller) <strong>$controllerName</strong> không tồn tại!";
+    echo "<h1>Lỗi 404 - Trang $controllerName không tồn tại</h1>";
 }
