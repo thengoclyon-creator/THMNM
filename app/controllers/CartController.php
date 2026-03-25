@@ -1,61 +1,171 @@
 <?php
 class CartController {
     private $productModel;
+    private $db;
 
     public function __construct($db) {
         if ($db === null) {
-            die("Lỗi: Kết nối Database không thể truyền vào CartController.");
+            header('Content-Type: application/json');
+            echo json_encode(['status' => 'error', 'message' => 'Lỗi kết nối Database']);
+            exit;
         }
-        $this->productModel = new ProductModel($db);
+        $this->db = $db;
+        if (class_exists('ProductModel')) {
+            $this->productModel = new ProductModel($db);
+        }
     }
 
+    // Hiển thị trang giỏ hàng
     public function index() {
         $cart = isset($_SESSION['cart']) ? $_SESSION['cart'] : [];
         include 'app/views/cart/index.php';
     }
 
+    // 1. Thêm vào giỏ hàng (Xử lý AJAX)
     public function add($id) {
-        $product = $this->productModel->getProductById($id);
-        if ($product) {
-            if (!isset($_SESSION['cart'])) {
-                $_SESSION['cart'] = [];
-            }
+        // Xóa output đệm để đảm bảo JSON sạch
+        if (ob_get_length()) ob_clean();
+        header('Content-Type: application/json');
 
-            if (isset($_SESSION['cart'][$id])) {
-                $_SESSION['cart'][$id]->quantity++;
+        try {
+            if (!isset($_SESSION['user_id'])) {
+                echo json_encode(['status' => 'error', 'message' => 'Vui lòng đăng nhập để mua hàng!']);
+                exit;
+            }
+        
+            $userId = $_SESSION['user_id'];
+            $productId = $id;
+        
+            $query = "SELECT id, quantity FROM cart WHERE user_id = ? AND product_id = ?";
+            $stmt = $this->db->prepare($query);
+            $stmt->execute([$userId, $productId]);
+            $item = $stmt->fetch(PDO::FETCH_ASSOC); // Đổi sang mảng
+        
+            if ($item) {
+                $newQty = $item['quantity'] + 1;
+                $updateQuery = "UPDATE cart SET quantity = ? WHERE id = ?";
+                $this->db->prepare($updateQuery)->execute([$newQty, $item['id']]);
             } else {
-                $product->quantity = 1;
-                $_SESSION['cart'][$id] = $product;
+                $insertQuery = "INSERT INTO cart (user_id, product_id, quantity) VALUES (?, ?, 1)";
+                $this->db->prepare($insertQuery)->execute([$userId, $productId]);
             }
-        }
-        // Thêm xong thì vào thẳng giỏ hàng để xem luôn cho tiện
-        header('Location: ' . URLROOT . '/Cart');
-        exit();
-    }
-
-    // --- HÀM CẬP NHẬT SỐ LƯỢNG (TĂNG/GIẢM) ---
-    public function update($id, $action) {
-        if (isset($_SESSION['cart'][$id])) {
-            if ($action === 'increase') {
-                $_SESSION['cart'][$id]->quantity++;
-            } elseif ($action === 'decrease') {
-                $_SESSION['cart'][$id]->quantity--;
-                // Nếu giảm xuống 0 thì xóa sản phẩm đó luôn
-                if ($_SESSION['cart'][$id]->quantity <= 0) {
-                    unset($_SESSION['cart'][$id]);
+        
+            $this->syncSessionCart($userId);
+        
+            $totalCount = 0;
+            if (isset($_SESSION['cart'])) {
+                foreach ($_SESSION['cart'] as $cartItem) {
+                    $totalCount += $cartItem['quantity'];
                 }
             }
+        
+            echo json_encode(['status' => 'success', 'count' => $totalCount]);
+            exit;
+        } catch (Exception $e) {
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+            exit;
         }
-        header('Location: ' . URLROOT . '/Cart');
-        exit();
     }
 
-    // --- HÀM XÓA SẢN PHẨM ---
-    public function remove($id) {
-        if (isset($_SESSION['cart'][$id])) {
-            unset($_SESSION['cart'][$id]);
+    // 2. Cập nhật số lượng
+    public function update($id, $action) {
+        if (!isset($_SESSION['user_id'])) {
+            header('Location: /NguyenTheNgoc/Account/login');
+            exit;
         }
-        header('Location: ' . URLROOT . '/Cart');
-        exit();
+
+        $userId = $_SESSION['user_id'];
+        $query = "SELECT id, quantity FROM cart WHERE user_id = ? AND product_id = ?";
+        $stmt = $this->db->prepare($query);
+        $stmt->execute([$userId, $id]);
+        $item = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($item) {
+            $newQty = ($action === 'increase') ? $item['quantity'] + 1 : $item['quantity'] - 1;
+
+            if ($newQty <= 0) {
+                $deleteQuery = "DELETE FROM cart WHERE id = ?";
+                $this->db->prepare($deleteQuery)->execute([$item['id']]);
+            } else {
+                $updateQuery = "UPDATE cart SET quantity = ? WHERE id = ?";
+                $this->db->prepare($updateQuery)->execute([$newQty, $item['id']]);
+            }
+        }
+        
+        $this->syncSessionCart($userId);
+        header('Location: /NguyenTheNgoc/Cart');
+        exit;
+    }
+
+    // 3. Xóa sản phẩm
+    public function remove($id) {
+        if (isset($_SESSION['user_id'])) {
+            $userId = $_SESSION['user_id'];
+            $query = "DELETE FROM cart WHERE user_id = ? AND product_id = ?";
+            $this->db->prepare($query)->execute([$userId, $id]);
+        }
+        $this->syncSessionCart($_SESSION['user_id']);
+        header('Location: /NguyenTheNgoc/Cart');
+        exit;
+    }
+
+    // 4. Thanh toán
+    public function checkout() {
+        if (!isset($_SESSION['user_id'])) {
+            header("Location: /NguyenTheNgoc/Account/login");
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] == 'POST' && !empty($_SESSION['cart'])) {
+            if (!class_exists('OrderModel')) {
+                require_once 'app/models/OrderModel.php';
+            }
+            
+            $orderModel = new OrderModel($this->db);
+            $userId = $_SESSION['user_id'];
+            $total = 0;
+            
+            foreach($_SESSION['cart'] as $item) { 
+                $total += $item['price'] * $item['quantity']; 
+            }
+            
+            $orderId = $orderModel->createOrder(
+                $userId, 
+                $_POST['customer_name'], 
+                $_POST['phone'], 
+                $_POST['address'], 
+                $total
+            );
+
+            if ($orderId) {
+                foreach ($_SESSION['cart'] as $productId => $item) {
+                    $orderModel->createOrderDetail($orderId, $productId, $item['quantity'], $item['price']);
+                }
+                
+                $deleteCart = "DELETE FROM cart WHERE user_id = ?";
+                $this->db->prepare($deleteCart)->execute([$userId]);
+                
+                unset($_SESSION['cart']);
+                header("Location: /NguyenTheNgoc/Product/orderConfirmation/" . $orderId);
+                exit();
+            }
+        }
+        header("Location: /NguyenTheNgoc/Cart");
+    }
+
+    private function syncSessionCart($userId) {
+        $query = "SELECT c.product_id, c.quantity, p.name, p.price, p.image 
+                  FROM cart c 
+                  JOIN product p ON c.product_id = p.id 
+                  WHERE c.user_id = ?";
+        $stmt = $this->db->prepare($query);
+        $stmt->execute([$userId]);
+        // CỰC KỲ QUAN TRỌNG: Dùng FETCH_ASSOC để trả về mảng
+        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        $_SESSION['cart'] = [];
+        foreach ($items as $item) {
+            $_SESSION['cart'][$item['product_id']] = $item;
+        }
     }
 }

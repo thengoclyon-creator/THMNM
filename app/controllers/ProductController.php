@@ -15,6 +15,8 @@ class ProductController {
         $this->categoryModel = new CategoryModel($this->db);
     }
 
+    // --- HIỂN THỊ & TÌM KIẾM ---
+
     public function index() {
         $categories = $this->categoryModel->getCategories();
         $products = $this->productModel->getProducts();
@@ -43,7 +45,7 @@ class ProductController {
         include 'app/views/product/list.php';
     }
 
-    // --- QUẢN TRỊ ADMIN ---
+    // --- QUẢN LÝ SẢN PHẨM (ADMIN) ---
 
     public function add() {
         if (!SessionHelper::isAdmin()) {
@@ -56,9 +58,14 @@ class ProductController {
 
     public function save() {
         if (!SessionHelper::isAdmin()) die("Bạn không có quyền!");
-
+        
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+            $name = $_POST['name'] ?? '';
+            $description = $_POST['description'] ?? '';
+            $price = $_POST['price'] ?? '';
+            $category_id = $_POST['category_id'] ?? null;
             $image = "";
+
             if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
                 $image = time() . "_" . $_FILES['image']['name'];
                 $targetDir = "public/uploads/";
@@ -66,7 +73,7 @@ class ProductController {
                 move_uploaded_file($_FILES['image']['tmp_name'], $targetDir . $image);
             }
 
-            $this->productModel->addProduct($_POST['name'], $_POST['description'], $_POST['price'], $_POST['category_id'], $image);
+            $this->productModel->addProduct($name, $description, $price, $category_id, $image);
             header('Location: ' . URLROOT . '/Product');
             exit();
         }
@@ -82,7 +89,7 @@ class ProductController {
         if ($product) {
             include 'app/views/product/edit.php';
         } else {
-            echo "Không thấy sản phẩm.";
+            echo "Không tìm thấy sản phẩm.";
         }
     }
 
@@ -98,7 +105,6 @@ class ProductController {
                 $newImage = time() . "_" . $_FILES['image']['name'];
                 $targetDir = "public/uploads/";
                 if (move_uploaded_file($_FILES['image']['tmp_name'], $targetDir . $newImage)) {
-                    // Xóa ảnh cũ nếu có ảnh mới (tùy chọn)
                     if ($image && file_exists($targetDir . $image)) unlink($targetDir . $image);
                     $image = $newImage;
                 }
@@ -115,11 +121,73 @@ class ProductController {
         
         $product = $this->productModel->getProductById($id);
         if ($product && $product->image) {
-            @unlink("public/uploads/" . $product->image);
+            $imagePath = "public/uploads/" . $product->image;
+            if (file_exists($imagePath)) @unlink($imagePath);
         }
 
         if ($this->productModel->deleteProduct($id)) {
             header('Location: ' . URLROOT . '/Product');
+            exit();
+        }
+    }
+
+    // --- QUẢN LÝ ĐƠN HÀNG ---
+
+    public function orderHistory() {
+        // 1. Kiểm tra đăng nhập
+        if (!isset($_SESSION['user_id'])) { 
+            header("Location: " . URLROOT . "/Account/login"); 
+            exit; 
+        }
+        
+        require_once 'app/models/OrderModel.php';
+        $orderModel = new OrderModel($this->db);
+    
+        // 2. Check phân quyền: Admin xem tất cả, Khách xem của mình
+        if (SessionHelper::isAdmin()) {
+            $orders = $orderModel->getAllOrders();
+        } else {
+            $orders = $orderModel->getOrdersByUser($_SESSION['user_id']);
+        }
+    
+        include 'app/views/product/order_history.php';
+    }
+
+    public function orderDetail($orderId) {
+        if (!isset($_SESSION['user_id'])) { 
+            header("Location: " . URLROOT . "/Account/login"); 
+            exit; 
+        }
+
+        require_once 'app/models/OrderModel.php';
+        $orderModel = new OrderModel($this->db);
+        
+        $order = $orderModel->getOrderById($orderId);
+
+        // Bảo mật: Nếu không tìm thấy đơn hàng hoặc khách hàng xem trộm đơn của người khác
+        if (!$order || (!SessionHelper::isAdmin() && $order->user_id != $_SESSION['user_id'])) {
+            header("Location: " . URLROOT . "/Product/orderHistory?error=denied");
+            exit();
+        }
+
+        $details = $orderModel->getOrderDetails($orderId);
+        include 'app/views/product/order_detail_view.php';
+    }
+
+    public function orderConfirmation($orderId) {
+        if (!isset($_SESSION['user_id'])) { 
+            header("Location: " . URLROOT . "/Account/login"); 
+            exit; 
+        }
+
+        require_once 'app/models/OrderModel.php';
+        $orderModel = new OrderModel($this->db);
+        $order = $orderModel->getOrderById($orderId);
+        
+        if ($order) {
+            include 'app/views/product/order_confirmation.php';
+        } else {
+            header("Location: " . URLROOT . "/Product");
             exit();
         }
     }

@@ -38,14 +38,28 @@
                             <?php echo nl2br(htmlspecialchars($product->description, ENT_QUOTES, 'UTF-8')); ?>
                         </div>
                     </div>
+
+                    <div class="mt-4">
+                        <?php if (SessionHelper::isLoggedIn() && !SessionHelper::isAdmin()): ?>
+                            <button class="btn btn-success btn-lg ajax-add-to-cart" data-id="<?php echo $product->id; ?>">
+                                <i class="fas fa-cart-plus mr-2"></i> Thêm vào giỏ hàng
+                            </button>
+                        <?php elseif(!SessionHelper::isAdmin()): ?>
+                            <a href="/NguyenTheNgoc/Account/login" class="btn btn-outline-primary btn-lg">
+                                Đăng nhập để mua hàng
+                            </a>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
         </div>
         
         <div class="card-footer d-flex justify-content-end bg-white">
-            <a href="/NguyenTheNgoc/Product/edit/<?php echo $product->id; ?>" class="btn btn-warning mr-2">
-                <i class="fas fa-edit"></i> Chỉnh sửa sản phẩm
-            </a>
+            <?php if (SessionHelper::isAdmin()): ?>
+                <a href="/NguyenTheNgoc/Product/edit/<?php echo $product->id; ?>" class="btn btn-warning mr-2">
+                    <i class="fas fa-edit"></i> Chỉnh sửa sản phẩm
+                </a>
+            <?php endif; ?>
             
             <a href="/NguyenTheNgoc/Product/index" class="btn btn-secondary">
                 <i class="fas fa-arrow-left"></i> Quay lại danh sách
@@ -53,5 +67,30 @@
         </div>
     </div>
 </div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    $('.ajax-add-to-cart').on('click', function(e) {
+        e.preventDefault();
+        let productId = $(this).data('id');
+        
+        $.ajax({
+            url: '/NguyenTheNgoc/Cart/add/' + productId,
+            type: 'GET',
+            dataType: 'json',
+            success: function(response) {
+                if (response.status === 'success') {
+                    $('.cart-badge').text(response.count);
+                    alert('Đã thêm sản phẩm vào giỏ hàng thành công!');
+                }
+            },
+            error: function() {
+                alert('Có lỗi xảy ra, vui lòng đăng nhập!');
+            }
+        });
+    });
+});
+</script>
 
 <?php include 'app/views/shares/footer.php'; ?>

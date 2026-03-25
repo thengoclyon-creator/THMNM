@@ -26,14 +26,22 @@ class AccountController {
             $password = $_POST['password'];
             $categories = $this->categoryModel->getCategories();
 
-            // Gọi hàm login từ UserModel
             $user = $this->userModel->login($username, $password);
 
             if ($user) {
-                // Lưu thông tin vào Session qua Helper
                 SessionHelper::login($user);
                 
-                // Chuyển hướng về trang chủ sản phẩm
+                // --- MỚI: Nạp lại giỏ hàng từ Database vào Session khi đăng nhập ---
+                $stmt = $this->db->prepare("SELECT product_id, quantity FROM cart WHERE user_id = ?");
+                $stmt->execute([$user->id]);
+                $cartItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                $_SESSION['cart'] = [];
+                foreach ($cartItems as $item) {
+                    $_SESSION['cart'][$item['product_id']] = ['quantity' => $item['quantity']];
+                }
+                // -----------------------------------------------------------------
+
                 header('Location: ' . URLROOT . '/Product');
                 exit();
             } else {
@@ -49,7 +57,6 @@ class AccountController {
         exit();
     }
 
-    // --- ĐĂNG KÝ ---
     public function register() {
         $categories = $this->categoryModel->getCategories();
         include 'app/views/account/register.php';

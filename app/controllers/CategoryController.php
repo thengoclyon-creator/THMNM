@@ -15,7 +15,13 @@ class CategoryController {
     // Hiển thị danh sách danh mục
     public function index() {
         $categories = $this->categoryModel->getCategories();
-        include 'app/views/category/list.php';
+        // Kiểm tra xem file view của Ngọc là list.php hay index.php để include cho đúng
+        // Ở đây mình ưu tiên list.php theo bản mới nhất
+        if (file_exists('app/views/category/list.php')) {
+            include 'app/views/category/list.php';
+        } else {
+            include 'app/views/category/index.php';
+        }
     }
 
     // Hiển thị form thêm mới
@@ -30,20 +36,26 @@ class CategoryController {
     // Lưu danh mục mới vào DB
     public function save() {
         if ($_SERVER['REQUEST_METHOD'] == 'POST' && SessionHelper::isAdmin()) {
-            $name = $_POST['name'];
-            $description = $_POST['description'];
+            $name = $_POST['name'] ?? '';
+            $description = $_POST['description'] ?? '';
             if ($this->categoryModel->addCategory($name, $description)) {
-                header('Location: ' . URLROOT . '/Category/index');
+                header('Location: ' . URLROOT . '/Category');
+                exit();
             }
         }
     }
 
     // Hiển thị form chỉnh sửa
     public function edit($id) {
-        if (!SessionHelper::isAdmin()) exit();
+        if (!SessionHelper::isAdmin()) {
+            header('Location: ' . URLROOT . '/Product');
+            exit();
+        }
         $category = $this->categoryModel->getCategoryById($id);
         if ($category) {
             include 'app/views/category/edit.php';
+        } else {
+            echo "Danh mục không tồn tại.";
         }
     }
 
@@ -54,7 +66,8 @@ class CategoryController {
             $name = $_POST['name'];
             $description = $_POST['description'];
             if ($this->categoryModel->updateCategory($id, $name, $description)) {
-                header('Location: ' . URLROOT . '/Category/index');
+                header('Location: ' . URLROOT . '/Category');
+                exit();
             }
         }
     }
@@ -63,9 +76,10 @@ class CategoryController {
     public function delete($id) {
         if (SessionHelper::isAdmin()) {
             if ($this->categoryModel->deleteCategory($id)) {
-                header('Location: ' . URLROOT . '/Category/index');
+                header('Location: ' . URLROOT . '/Category');
+                exit();
             } else {
-                echo "<script>alert('Không thể xóa danh mục này vì vẫn còn sản phẩm bên trong!'); window.location.href='".URLROOT."/Category/index';</script>";
+                echo "<script>alert('Không thể xóa danh mục này vì vẫn còn sản phẩm bên trong!'); window.location.href='".URLROOT."/Category';</script>";
             }
         }
     }
