@@ -8,7 +8,7 @@
             <div class="row mb-4">
                 <div class="col-md-6">
                     <h5><i class="fas fa-user text-muted"></i> Thông tin khách hàng</h5>
-                    <p class="mb-1"><strong>Họ tên:</strong> <?php echo htmlspecialchars($order->name); ?></p>
+                    <p class="mb-1"><strong>Họ tên:</strong> <?php echo htmlspecialchars($order->customer_name); ?></p>
                     <p class="mb-1"><strong>Số điện thoại:</strong> <?php echo $order->phone; ?></p>
                     <p class="mb-1"><strong>Địa chỉ:</strong> <?php echo htmlspecialchars($order->address); ?></p>
                 </div>
@@ -30,7 +30,7 @@
                 <tbody>
                     <?php 
                     $total = 0;
-                    foreach ($details as $item): 
+                    foreach ($orderItems as $item):
                         $subtotal = $item->price * $item->quantity;
                         $total += $subtotal;
                     ?>

@@ -50,7 +50,6 @@
         color: white;
         text-decoration: none;
     }
-    .custom-file-label { border-radius: 12px; padding: 10px; }
 </style>
 
 <div class="container">
@@ -58,12 +57,13 @@
         <div class="col-md-8">
             <div class="form-glass animated fadeIn">
                 <h2 class="header-gradient text-center mb-4">🚀 THÊM SIÊU PHẨM MỚI</h2>
+                <p class="text-center text-muted small mb-4">(Hệ thống quản lý dữ liệu thuần API - Không hình ảnh)</p>
                 
-                <form action="/NguyenTheNgoc/Product/save" method="POST" enctype="multipart/form-data">
+                <form action="/NguyenTheNgoc/Product/save" method="POST">
                     
                     <div class="form-group">
                         <label class="font-weight-bold"><i class="fas fa-tag mr-2"></i>Tên sản phẩm</label>
-                        <input type="text" name="name" class="form-control" placeholder="Ví dụ: iPhone 15 Pro Max" required>
+                        <input type="text" name="name" class="form-control" placeholder="Ví dụ: Laptop Dell XPS 13" required>
                     </div>
 
                     <div class="form-row">
@@ -77,7 +77,7 @@
                                 <option value="">-- Chọn danh mục --</option>
                                 <?php if(!empty($categories)): ?>
                                     <?php foreach ($categories as $category): ?>
-                                        <option value="<?php echo $category->id; ?>"><?php echo $category->name; ?></option>
+                                        <option value="<?php echo $category->id; ?>"><?php echo htmlspecialchars($category->name); ?></option>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
                             </select>
@@ -86,21 +86,12 @@
 
                     <div class="form-group">
                         <label class="font-weight-bold"><i class="fas fa-edit mr-2"></i>Mô tả chi tiết</label>
-                        <textarea name="description" class="form-control" rows="4" placeholder="Thông số kỹ thuật, bảo hành..." required></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="font-weight-bold"><i class="fas fa-image mr-2"></i>Hình ảnh đại diện</label>
-                        <div class="custom-file">
-                            <input type="file" class="custom-file-input" id="image" name="image" onchange="updateFileName(this)" accept="image/*">
-                            <label class="custom-file-label" for="image">Chọn ảnh từ máy tính...</label>
-                        </div>
-                        <small class="text-muted mt-1 d-block">Lưu ý: Chỉ chấp nhận file ảnh (jpg, png, webp).</small>
+                        <textarea name="description" class="form-control" rows="5" placeholder="Nhập thông số kỹ thuật, cấu hình chi tiết của sản phẩm tại đây..." required></textarea>
                     </div>
 
                     <div class="text-center mt-5">
                         <button type="submit" class="btn btn-gradient-success mr-3">
-                            <i class="fas fa-cloud-upload-alt mr-2"></i> ĐĂNG SẢN PHẨM
+                            <i class="fas fa-save mr-2"></i> LƯU SẢN PHẨM
                         </button>
                         <a href="/NguyenTheNgoc/Product/index" class="btn btn-outline-secondary" style="border-radius: 50px; padding: 12px 30px;">
                             Hủy bỏ
@@ -111,16 +102,5 @@
         </div>
     </div>
 </div>
-
-<script>
-    // Hàm hiển thị tên file khi người dùng chọn ảnh
-    function updateFileName(input) {
-        if (input.files && input.files[0]) {
-            var fileName = input.files[0].name;
-            var label = input.nextElementSibling;
-            label.innerText = fileName;
-        }
-    }
-</script>
 
 <?php include 'app/views/shares/footer.php'; ?>

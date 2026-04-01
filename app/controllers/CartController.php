@@ -110,12 +110,14 @@ class CartController {
     }
 
     // 4. Thanh toán
+    // 4. Thanh toán
     public function checkout() {
         if (!isset($_SESSION['user_id'])) {
             header("Location: /NguyenTheNgoc/Account/login");
             exit;
         }
 
+        // Kiểm tra phương thức POST và giỏ hàng không trống
         if ($_SERVER['REQUEST_METHOD'] == 'POST' && !empty($_SESSION['cart'])) {
             if (!class_exists('OrderModel')) {
                 require_once 'app/models/OrderModel.php';
@@ -123,33 +125,42 @@ class CartController {
             
             $orderModel = new OrderModel($this->db);
             $userId = $_SESSION['user_id'];
-            $total = 0;
             
-            foreach($_SESSION['cart'] as $item) { 
+            // ĐỊNH NGHĨA BIẾN $cart (Sửa lỗi Warning dòng 133)
+            $cart = $_SESSION['cart'];
+            
+            $total = 0;
+            foreach($cart as $item) { 
                 $total += $item['price'] * $item['quantity']; 
             }
             
+            // Gọi hàm tạo đơn hàng (Hàm này đã bao gồm lưu chi tiết sản phẩm)
             $orderId = $orderModel->createOrder(
                 $userId, 
                 $_POST['customer_name'], 
                 $_POST['phone'], 
                 $_POST['address'], 
-                $total
+                $total,
+                $cart // Truyền biến $cart vào đây
             );
 
             if ($orderId) {
-                foreach ($_SESSION['cart'] as $productId => $item) {
-                    $orderModel->createOrderDetail($orderId, $productId, $item['quantity'], $item['price']);
-                }
+                // XÓA ĐOẠN GỌI createOrderDetail CŨ (Sửa lỗi Fatal error dòng 143)
+                // Vì hàm createOrder ở Model mình gửi lúc nãy đã tự lưu chi tiết rồi.
                 
+                // Xóa giỏ hàng trong Database của User
                 $deleteCart = "DELETE FROM cart WHERE user_id = ?";
                 $this->db->prepare($deleteCart)->execute([$userId]);
                 
+                // Xóa giỏ hàng trong Session
                 unset($_SESSION['cart']);
+                
+                // Chuyển hướng đến trang thông báo thành công
                 header("Location: /NguyenTheNgoc/Product/orderConfirmation/" . $orderId);
                 exit();
             }
         }
+        // Nếu có lỗi hoặc giỏ hàng trống, quay lại trang giỏ hàng
         header("Location: /NguyenTheNgoc/Cart");
     }
 

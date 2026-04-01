@@ -23,11 +23,14 @@
         .search-box { width: 100%; border-radius: 10px; border: 2px solid #edf2f7; padding: 8px 15px 8px 40px; background: #f1f5f9; transition: 0.3s; }
         .search-box:focus { outline: none; border-color: var(--primary-color); background: #fff; box-shadow: 0 0 0 4px rgba(37, 117, 252, 0.1); }
         .search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
-        .nav-link { font-weight: 600; color: var(--dark-text) !important; border-radius: 8px; padding: 8px 12px !important; }
+        .nav-link { font-weight: 600; color: var(--dark-text) !important; border-radius: 8px; padding: 8px 12px !important; cursor: pointer; }
         .header-icon { font-size: 1.2rem; color: var(--dark-text); position: relative; padding: 8px; text-decoration: none !important; }
         .cart-badge { position: absolute; top: 0; right: -2px; background: #ef4444; color: white; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 50%; border: 2px solid #fff; }
-        .btn-auth { background: var(--primary-color); color: white !important; border-radius: 10px; padding: 8px 18px !important; margin-left: 10px; box-shadow: 0 4px 10px rgba(37, 117, 252, 0.2); display: inline-flex; align-items: center; }
+        .btn-auth { background: var(--primary-color); color: white !important; border-radius: 10px; padding: 8px 18px !important; margin-left: 10px; box-shadow: 0 4px 10px rgba(37, 117, 252, 0.2); display: inline-flex; align-items: center; border: none; }
         .badge-admin { font-size: 10px; background: #f59e0b; color: white; padding: 2px 6px; border-radius: 4px; vertical-align: middle; margin-left: 5px; }
+        .btn-edit-fast { font-size: 11px; padding: 2px 5px; color: #f59e0b; border: 1px solid #f59e0b; border-radius: 4px; transition: 0.2s; }
+        .btn-edit-fast:hover { background: #f59e0b; color: white; text-decoration: none; }
+        .dropdown-item:active { background-color: var(--primary-color); }
     </style>
 </head>
 <body>
@@ -58,7 +61,7 @@
             </form>
         </div>
 
-        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
 
@@ -72,30 +75,35 @@
                     <a class="nav-link dropdown-toggle" href="#" id="catDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                         <i class="fas fa-th-large mr-1"></i>Danh mục
                     </a>
-                    <div class="dropdown-menu border-0 shadow-lg mt-3" aria-labelledby="catDropdown" style="border-radius: 10px;">
-                        <?php if (isset($categories)): ?>
+                    <div class="dropdown-menu border-0 shadow-lg mt-2" aria-labelledby="catDropdown" style="border-radius: 10px; min-width: 220px;">
+                        <?php if (isset($categories) && !empty($categories)): ?>
                             <?php foreach ($categories as $cat): ?>
-                                <a class="dropdown-item py-2" href="/NguyenTheNgoc/Product/category/<?php echo $cat->id; ?>">
-                                    <?php echo htmlspecialchars($cat->name); ?>
-                                </a>
+                                <div class="d-flex justify-content-between align-items-center px-3 dropdown-item-container">
+                                    <a class="dropdown-item pl-0 py-2" href="/NguyenTheNgoc/Product/category/<?php echo $cat->id; ?>">
+                                        <?php echo htmlspecialchars($cat->name); ?>
+                                    </a>
+                                    <?php if (isset($_SESSION['user_role']) && $_SESSION['user_role'] == 'admin'): ?>
+                                        <a href="/NguyenTheNgoc/Category/edit/<?php echo $cat->id; ?>" class="btn-edit-fast" title="Sửa">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    <?php endif; ?>
+                                </div>
                             <?php endforeach; ?>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item py-2 text-primary font-weight-bold" href="/NguyenTheNgoc/Category">
+                                <i class="fas fa-cog mr-2"></i>Quản lý danh mục
+                            </a>
+                        <?php else: ?>
+                            <a class="dropdown-item disabled text-muted">Chưa có danh mục</a>
                         <?php endif; ?>
                     </div>
                 </li>
 
-                <?php if (SessionHelper::isAdmin()): ?>
-                    <li class="nav-item">
-                        <a class="nav-link text-danger" href="/NguyenTheNgoc/Product/orderHistory">
-                            <i class="fas fa-tasks mr-1"></i> Quản lý đơn hàng
-                        </a>
-                    </li>
-                <?php elseif (isset($_SESSION['user_id'])): ?>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/NguyenTheNgoc/Product/orderHistory">
-                            <i class="fas fa-history mr-1"></i> Lịch sử đơn
-                        </a>
-                    </li>
-                <?php endif; ?>
+                <li class="nav-item">
+                    <a class="nav-link" href="/NguyenTheNgoc/Product/orderHistory">
+                        <i class="fas fa-history mr-1"></i> Lịch sử đơn
+                    </a>
+                </li>
                 
                 <li class="nav-item">
                     <a href="/NguyenTheNgoc/Cart" class="header-icon mx-lg-2">
@@ -123,15 +131,26 @@
                         <a class="nav-link btn-auth dropdown-toggle" href="#" id="userDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                             <i class="fas fa-user-circle mr-2"></i> <?php echo htmlspecialchars($userName); ?>
                         </a>
-                        <div class="dropdown-menu dropdown-menu-right border-0 shadow-lg mt-3" aria-labelledby="userDropdown" style="border-radius: 12px; min-width: 200px;">
-                            <div class="px-4 py-2 text-center">
-                                <small class="text-muted">Tài khoản của</small>
+                        <div class="dropdown-menu dropdown-menu-right border-0 shadow-lg mt-2" aria-labelledby="userDropdown" style="border-radius: 12px; min-width: 220px;">
+                            <div class="px-4 py-3 text-center">
+                                <small class="text-muted">Xin chào,</small>
                                 <h6 class="font-weight-bold mb-0 text-primary">
                                     <?php echo htmlspecialchars($userName); ?>
-                                    <?php if(SessionHelper::isAdmin()) echo '<span class="badge-admin">Admin</span>'; ?>
+                                    <?php if(isset($_SESSION['user_role']) && $_SESSION['user_role'] == 'admin') echo '<span class="badge-admin">Admin</span>'; ?>
                                 </h6>
                             </div>
                             <div class="dropdown-divider"></div>
+                            
+                            <?php if (isset($_SESSION['user_role']) && $_SESSION['user_role'] == 'admin'): ?>
+                                <a class="dropdown-item py-2 font-weight-bold text-success" href="/NguyenTheNgoc/Category">
+                                    <i class="fas fa-list-alt mr-2"></i> Quản lý danh mục
+                                </a>
+                                <a class="dropdown-item py-2 font-weight-bold text-info" href="/NguyenTheNgoc/Product/add">
+                                    <i class="fas fa-plus-circle mr-2"></i> Thêm sản phẩm
+                                </a>
+                                <div class="dropdown-divider"></div>
+                            <?php endif; ?>
+
                             <a class="dropdown-item py-2" href="#"><i class="fas fa-user-edit mr-2 text-muted"></i> Hồ sơ cá nhân</a>
                             <a class="dropdown-item py-2" href="/NguyenTheNgoc/Product/orderHistory"><i class="fas fa-shopping-cart mr-2 text-muted"></i> Đơn mua của tôi</a>
                             <div class="dropdown-divider"></div>
@@ -151,25 +170,8 @@
 </nav>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
 <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>
 
-<script>
-    // Kiểm tra và bảo vệ hàm $.ajax
-    (function() {
-        if (typeof jQuery !== 'undefined' && typeof $.ajax === 'undefined') {
-            console.warn("Cảnh báo: Phát hiện nạp đè bản Slim. Đang cố gắng khôi phục...");
-        }
-        
-        $(document).ready(function() {
-            // Xử lý dropdown
-            $('.dropdown-toggle').dropdown();
-            
-            // Debug lỗi cho Ngọc dễ nhìn
-            if (typeof $.ajax === "undefined") {
-                alert("Lỗi nghiêm trọng: Hàm $.ajax vẫn không tồn tại. Hãy kiểm tra file footer.php!");
-            }
-        });
-    })();
-</script>
+</body>
+</html>

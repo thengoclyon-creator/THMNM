@@ -12,11 +12,8 @@ class CategoryController {
         $this->categoryModel = new CategoryModel($this->db);
     }
 
-    // Hiển thị danh sách danh mục
     public function index() {
         $categories = $this->categoryModel->getCategories();
-        // Kiểm tra xem file view của Ngọc là list.php hay index.php để include cho đúng
-        // Ở đây mình ưu tiên list.php theo bản mới nhất
         if (file_exists('app/views/category/list.php')) {
             include 'app/views/category/list.php';
         } else {
@@ -24,7 +21,6 @@ class CategoryController {
         }
     }
 
-    // Hiển thị form thêm mới
     public function add() {
         if (!SessionHelper::isAdmin()) {
             header('Location: ' . URLROOT . '/Product');
@@ -33,7 +29,6 @@ class CategoryController {
         include 'app/views/category/add.php';
     }
 
-    // Lưu danh mục mới vào DB
     public function save() {
         if ($_SERVER['REQUEST_METHOD'] == 'POST' && SessionHelper::isAdmin()) {
             $name = $_POST['name'] ?? '';
@@ -45,7 +40,6 @@ class CategoryController {
         }
     }
 
-    // Hiển thị form chỉnh sửa
     public function edit($id) {
         if (!SessionHelper::isAdmin()) {
             header('Location: ' . URLROOT . '/Product');
@@ -59,7 +53,6 @@ class CategoryController {
         }
     }
 
-    // Cập nhật dữ liệu chỉnh sửa
     public function update() {
         if ($_SERVER['REQUEST_METHOD'] == 'POST' && SessionHelper::isAdmin()) {
             $id = $_POST['id'];
@@ -72,7 +65,6 @@ class CategoryController {
         }
     }
 
-    // Xóa danh mục
     public function delete($id) {
         if (SessionHelper::isAdmin()) {
             if ($this->categoryModel->deleteCategory($id)) {

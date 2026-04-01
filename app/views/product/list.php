@@ -73,38 +73,36 @@
         box-shadow: var(--card-shadow);
         transition: all 0.4s ease;
         position: relative;
+        overflow: hidden;
     }
 
     .product-card:hover { transform: translateY(-8px); box-shadow: var(--hover-shadow); }
 
-    .image-box {
-        height: 200px;
+    .product-info-header {
+        background: #f8fafc;
+        height: 100px;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 15px;
-    }
-
-    .product-image {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
+        color: #cbd5e1;
     }
 
     .price-text {
         color: var(--accent-color);
         font-weight: 800;
-        font-size: 1.1rem;
+        font-size: 1.2rem;
     }
 
     .product-name {
         font-weight: 700;
-        height: 40px;
+        height: 50px;
         overflow: hidden;
         color: #2d3436;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
     }
 
-    /* Admin Quick Controls */
     .admin-quick-links {
         position: absolute;
         top: 10px;
@@ -119,7 +117,7 @@
     <div class="admin-action-bar">
         <div>
             <h4 class="mb-0 text-primary font-weight-bold">Bảng quản trị</h4>
-            <p class="mb-0 text-muted small">Chào Ngọc, bạn có thể quản lý sản phẩm tại đây.</p>
+            <p class="mb-0 text-muted small">Chào Ngọc, quản lý hệ thống .</p>
         </div>
         <div class="d-flex gap-2">
             <a href="/NguyenTheNgoc/Category/add" class="btn btn-outline-primary mr-2">
@@ -132,17 +130,10 @@
     </div>
     <?php endif; ?>
 
-    <?php if (isset($_GET['query'])): ?>
-        <div class="alert alert-white shadow-sm d-flex justify-content-between align-items-center mb-4" style="border-radius: 15px;">
-            <span>Kết quả cho: <strong>"<?php echo htmlspecialchars($_GET['query']); ?>"</strong></span>
-            <span class="badge badge-primary"><?php echo count($products); ?> sản phẩm</span>
-        </div>
-    <?php endif; ?>
-
     <div class="hero-banner d-flex align-items-center row mx-0">
         <div class="col-md-7">
             <h1 class="display-4">NGỌC SìTo</h1>
-            <p class="lead">ĐIỆN MÁY GIÁ KHO - LỖI LÀ ĐỔI MỚI</p>
+            <p class="lead">ĐIỆN MÁY GIÁ KHO - HỆ THỐNG RESTFUL API</p>
         </div>
     </div>
 
@@ -159,49 +150,66 @@
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
-        <div class="text-muted">Tổng: <b><?php echo count($products); ?></b></div>
+        <div class="text-muted">Tổng số: <b><?php echo count($products); ?></b></div>
     </div>
 
     <div class="row">
         <?php if (empty($products)): ?>
             <div class="col-12 text-center py-5">
-                <p class="text-muted">Không tìm thấy sản phẩm nào.</p>
+                <p class="text-muted">Không tìm thấy sản phẩm nào trong hệ thống.</p>
             </div>
         <?php else: ?>
             <?php foreach ($products as $product): ?>
-                <div class="col-lg-3 col-md-4 col-6 mb-4">
-                    <div class="card product-card h-100 p-2">
-                        
-                        <?php if (isset($_SESSION['role']) && $_SESSION['role'] == 'admin'): ?>
-                        <div class="admin-quick-links">
-                            <a href="/NguyenTheNgoc/Admin/edit/<?php echo $product->id; ?>" class="btn btn-sm btn-warning shadow-sm"><i class="fas fa-edit"></i></a>
-                            <a href="/NguyenTheNgoc/Product/delete/<?php echo $product->id; ?>" class="btn btn-sm btn-danger shadow-sm" onclick="return confirm('Xóa?')"><i class="fas fa-trash"></i></a>
-                        </div>
-                        <?php endif; ?>
+    <div class="col-lg-3 col-md-4 col-6 mb-4">
+        <div class="card product-card h-100">
+            
+            <?php if (isset($_SESSION['role']) && $_SESSION['role'] == 'admin'): ?>
+            <div class="admin-quick-links">
+                <a href="/NguyenTheNgoc/Product/edit/<?php echo $product->id; ?>" class="btn btn-sm btn-warning shadow-sm"><i class="fas fa-edit"></i></a>
+                <a href="/NguyenTheNgoc/Product/delete/<?php echo $product->id; ?>" class="btn btn-sm btn-danger shadow-sm" onclick="return confirm('Xóa?')"><i class="fas fa-trash"></i></a>
+            </div>
+            <?php endif; ?>
 
-                        <a href="/NguyenTheNgoc/Product/show/<?php echo $product->id; ?>" class="image-box">
-                            <img src="/NguyenTheNgoc/public/uploads/<?php echo !empty($product->image) ? $product->image : 'no-image.png'; ?>" class="product-image">
-                        </a>
-                        <div class="card-body p-2 d-flex flex-column">
-                            <a href="/NguyenTheNgoc/Product/show/<?php echo $product->id; ?>" class="product-name text-decoration-none">
-                                <?php echo htmlspecialchars($product->name); ?>
-                            </a>
-                            <div class="price-text mt-2"><?php echo number_format($product->price, 0, ',', '.'); ?> đ</div>
-                            
-                            <div class="d-flex mt-auto pt-3">
-                                <a href="/NguyenTheNgoc/Product/show/<?php echo $product->id; ?>" class="btn btn-primary btn-sm flex-grow-1 mr-2" style="border-radius: 8px;">Chi tiết</a>
-                                <button class="btn btn-success btn-sm ajax-add-to-cart" data-id="<?php echo $product->id; ?>" style="border-radius: 8px;">
-                                    <i class="fas fa-cart-plus"></i>
-                                </button>
-                            </div>
-                        </div>
+            <div class="product-image-container text-center p-2" style="height: 180px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center;">
+                <?php if (!empty($product->image)): ?>
+                    <img src="/NguyenTheNgoc/public/assets/images/<?php echo $product->image; ?>" 
+                         class="img-fluid" 
+                         alt="<?php echo htmlspecialchars($product->name); ?>"
+                         style="max-height: 100%; object-fit: contain;"
+                         onerror="this.src='/NguyenTheNgoc/public/assets/images/galaxy.jpg'">
+                <?php else: ?>
+                    <div class="product-info-header w-100 h-100">
+                        <i class="fas fa-box-open fa-3x"></i>
                     </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="card-body p-3 d-flex flex-column">
+                <a href="/NguyenTheNgoc/Product/show/<?php echo $product->id; ?>" class="product-name text-decoration-none mb-2">
+                    <?php echo htmlspecialchars($product->name); ?>
+                </a>
+                
+                <div class="text-muted small mb-2">
+                    ID: #<?php echo $product->id; ?>
                 </div>
-            <?php endforeach; ?>
+
+                <div class="price-text mb-3"><?php echo number_format($product->price, 0, ',', '.'); ?> đ</div>
+                
+                <div class="d-flex mt-auto">
+                    <a href="/NguyenTheNgoc/Product/show/<?php echo $product->id; ?>" class="btn btn-primary btn-sm flex-grow-1 mr-2" style="border-radius: 8px;">Xem chi tiết</a>
+                    <button class="btn btn-success btn-sm ajax-add-to-cart" data-id="<?php echo $product->id; ?>" style="border-radius: 8px;">
+                        <i class="fas fa-cart-plus"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endforeach; ?>
         <?php endif; ?>
     </div>
 </div>
 
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
 $(document).ready(function() {
     $(document).on('click', '.ajax-add-to-cart', function(e) {
@@ -215,7 +223,7 @@ $(document).ready(function() {
             dataType: 'json',
             success: function(response) {
                 if (response.status === 'success') {
-                    alert('Thành công!');
+                    alert('Đã thêm sản phẩm vào giỏ hàng của Ngọc!');
                     if($('.cart-badge').length) $('.cart-badge').text(response.count);
                 } else {
                     alert(response.message);

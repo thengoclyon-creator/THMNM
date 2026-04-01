@@ -20,12 +20,21 @@
     .social-icons a:hover {
         color: #2575fc;
         transform: translateY(-5px);
+        text-decoration: none;
     }
     .footer-bottom {
         border-top: 1px solid rgba(255,255,255,0.1);
         padding-top: 20px;
         margin-top: 30px;
         font-size: 0.9rem;
+    }
+    .footer-link {
+        transition: 0.2s;
+    }
+    .footer-link:hover {
+        color: #2575fc !important;
+        text-decoration: none;
+        padding-left: 5px;
     }
 </style>
 
@@ -44,16 +53,16 @@
             <div class="col-md-4">
                 <h5 class="text-white font-weight-bold mb-3">Liên Kết Nhanh</h5>
                 <ul class="list-unstyled">
-                    <li><a href="#" class="text-muted">Chính sách bảo hành</a></li>
-                    <li><a href="#" class="text-muted">Hình thức thanh toán</a></li>
-                    <li><a href="#" class="text-muted">Hỗ trợ khách hàng</a></li>
+                    <li><a href="#" class="text-muted footer-link">Chính sách bảo hành</a></li>
+                    <li><a href="#" class="text-muted footer-link">Hình thức thanh toán</a></li>
+                    <li><a href="#" class="text-muted footer-link">Hỗ trợ khách hàng</a></li>
                 </ul>
             </div>
             <div class="col-md-4">
                 <h5 class="text-white font-weight-bold mb-3">Liên Hệ</h5>
-                <p class="text-muted"><i class="fas fa-map-marker-alt mr-2"></i> TP. Hồ Chí Minh, Việt Nam</p>
-                <p class="text-muted"><i class="fas fa-phone mr-2"></i> +84 123 456 789</p>
-                <p class="text-muted"><i class="fas fa-envelope mr-2"></i> support@ngocstore.vn</p>
+                <p class="text-muted"><i class="fas fa-map-marker-alt mr-2 text-primary"></i> TP. Hồ Chí Minh, Việt Nam</p>
+                <p class="text-muted"><i class="fas fa-phone mr-2 text-success"></i> +84 123 456 789</p>
+                <p class="text-muted"><i class="fas fa-envelope mr-2 text-warning"></i> support@ngocstore.vn</p>
             </div>
         </div>
         <div class="text-center footer-bottom">
@@ -61,8 +70,6 @@
         </div>
     </div>
 </footer>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>
